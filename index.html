@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b4de0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Parlo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Parlo</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--ink:#111827;--mut:#667085;--acc:#3b4de0;--on:#fff;--hl:#ffe27a;--bad:#d6334a;--line:#dfe4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1220;--card:#161d31;--ink:#eef1fb;--mut:#98a2bd;--acc:#8c9bff;--on:#0d1220;--hl:#6b5700;--bad:#ff8093;--line:#26304a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+main{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+h1{font:700 26px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 14px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+.mut{color:var(--mut);font-size:14px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 20px;background:var(--acc);color:var(--on);font-weight:600}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+button.bad{background:var(--bad);color:var(--on)}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.seg{display:flex;gap:6px;margin-bottom:14px}.seg button{flex:1;padding:9px}
+.term{font:700 34px/1.15 Georgia,serif;margin:6px 0 4px;word-break:break-word}
+.item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}.item b{font-family:Georgia,serif;font-size:18px}
+.x{background:none;color:var(--mut);padding:4px 10px;font-size:20px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:500;padding:6px}
+nav button.on{color:var(--acc)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic{width:96px;height:96px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;padding:0}
+.mic svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mic.rec{background:var(--bad);animation:p 1.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(214,51,74,.5)}100%{box-shadow:0 0 0 26px rgba(214,51,74,0)}}
+@media(prefers-reduced-motion:reduce){.mic.rec{animation:none}}
+.tx{background:var(--bg);border-radius:14px;padding:12px;min-height:70px;white-space:pre-wrap}
+mark{background:var(--hl);color:var(--ink);border-radius:4px;padding:0 3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats div{background:var(--bg);border-radius:14px;padding:12px}.stats b{display:block;font:700 26px Georgia,serif}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}
+.bars div{flex:1;background:var(--acc);border-radius:8px 8px 3px 3px;min-height:4px;position:relative}
+.bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='parlo.v1';
+const blank=()=>({cards:[],sessions:[],log:[],dir:'it'});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let tab='words',rv=false,rs={on:false,txt:'',int:'',res:null},pi=0,rec;
+const P=["Spiega in un minuto il progetto su cui lavori.","Presenta i risultati di un’analisi come in una riunione.","Fai il tuo stand-up: ieri, oggi, eventuali blocchi.","Chiedi un chiarimento a un collega durante una call.","Descrivi un problema tecnico e come lo risolveresti.","Racconta cosa hai fatto oggi al lavoro."];
+const SEED=[["to roll out","distribuire, rilasciare gradualmente","We will roll out the model next week."],["blocker","ostacolo che ti ferma","I have no blockers at the moment."],["to follow up","dare seguito","I’ll follow up with the results by Friday."],["bandwidth","disponibilità di tempo","I don’t have the bandwidth this week."],["Could you say that again?","Puoi ripeterlo?","Sorry, could you say that again, please?"],["I’m not sure I follow.","Non ti seguo del tutto.","I’m not sure I follow the last point."],["to get back to you","risponderti più tardi","I’ll get back to you after the call."],["ramp-up","fase di avviamento","The ramp-up took longer than expected."]];
+const ic={words:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',speak:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',stats:'<path d="M3 3v18h18"/><path d="M8 17v-6M13 17V7M18 17v-3"/>'};
+const names={words:'Parole',review:'Ripasso',speak:'Parla',stats:'Progressi'};
+const due=()=>S.cards.filter(c=>c.due<=Date.now()).sort((a,b)=>a.due-b.due);
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function go(t){tab=t;rv=false;render()}
+function add(){const en=$('#en').value.trim();if(!en)return;S.cards.unshift({id:Date.now(),en,it:$('#it').value.trim(),ex:$('#ex').value.trim(),due:Date.now(),ivl:0,ease:2.3,reps:0});save();render()}
+function seed(){SEED.forEach((s,i)=>S.cards.push({id:Date.now()+i,en:s[0],it:s[1],ex:s[2],due:Date.now(),ivl:0,ease:2.3,reps:0}));save();render()}
+function del(id){S.cards=S.cards.filter(c=>c.id!=id);save();render()}
+function grade(g){const c=due()[0];if(!c)return;const n=Date.now();
+if(g==0){c.reps=0;c.ivl=0;c.ease=Math.max(1.3,c.ease-.2);c.due=n+6e5}
+else{c.ivl=c.reps==0?(g==2?3:1):c.reps==1?(g==2?6:3):Math.round(c.ivl*c.ease*(g==2?1.3:1));if(g==2)c.ease+=.1;c.reps++;c.due=n+c.ivl*864e5}
+S.log.push({t:n,g});save();rv=false;render()}
+function setDir(d){S.dir=d;save();rv=false;render()}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function live(){const e=$('#live');if(e)e.textContent=(rs.txt+rs.int)||'Sto ascoltando…'}
+function toggle(){if(rs.on){rs.on=false;try{rec.stop()}catch(e){}return}
+rs={on:true,txt:'',int:'',res:null,t0:Date.now()};
+rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
+rec.onresult=e=>{let i='';for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)rs.txt+=r[0].transcript+' ';else i+=r[0].transcript}rs.int=i;live()};
+rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){rs.on=false;rs.err='Microfono bloccato: consentilo nelle impostazioni del browser e riprova.';render()}};
+rec.onend=()=>{if(rs.on){try{rec.start()}catch(e){}}else finish()};
+try{rec.start()}catch(e){}render()}
+function finish(){const t=(rs.txt+rs.int).trim(),m=Math.max((Date.now()-rs.t0)/6e4,.05),w=t?t.split(/\s+/).length:0;
+const f=(t.match(/\b(um+|uh+|er+m?|like|you know|i mean)\b/gi)||[]).length,low=t.toLowerCase();
+const used=S.cards.filter(c=>c.en&&low.includes(c.en.toLowerCase())).map(c=>c.en);
+rs.res=w?{t:Date.now(),w,wpm:Math.round(w/m),fill:f,used,txt:t}:null;rs.txt='';rs.int='';if(!w)rs.err='Non ho sentito nulla: avvicinati al microfono e riprova.';render()}
+function keep(){S.sessions.push(rs.res);rs.res=null;save();go('stats')}
+function hl(t,u){let h=esc(t);u.forEach(w=>{h=h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>')});return h}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='parlo-backup.json';a.click()}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.cards){S=Object.assign(blank(),d);save();render()}}catch(e){alert('File non valido')}};r.readAsText(f)}
+function vWords(){return `<h1>Le tue parole</h1><div class="card"><input id="en" placeholder="Termine o frase in inglese" autocapitalize="none"><input id="it" placeholder="Significato in italiano"><input id="ex" placeholder="Frase d’esempio (facoltativa)"><button onclick="add()" style="width:100%">Aggiungi parola</button></div>`+
+(S.cards.length?`<div class="card"><div class="mut" style="margin-bottom:4px">${S.cards.length} nella tua lista</div>${S.cards.map(c=>`<div class="item"><div><b>${esc(c.en)}</b><div class="mut">${esc(c.it)}</div>${c.ex?`<div class="mut"><i>${esc(c.ex)}</i></div>`:''}</div><button class="x" aria-label="Elimina" onclick="del(${c.id})">×</button></div>`).join('')}</div>`:`<div class="card"><p>La lista è vuota. Aggiungi i termini che senti in call, oppure parti da qualche frase utile.</p><button class="ghost" onclick="seed()">Aggiungi 8 frasi da call</button></div>`)}
+function vReview(){const q=due(),c=q[0];const seg=`<div class="seg"><button class="${S.dir=='it'?'':'ghost'}" onclick="setDir('it')">Italiano → inglese</button><button class="${S.dir=='en'?'':'ghost'}" onclick="setDir('en')">Inglese → italiano</button></div>`;
+if(!S.cards.length)return `<h1>Ripasso</h1><div class="card"><p>Aggiungi prima qualche parola nella scheda Parole.</p><button onclick="go('words')">Vai alle parole</button></div>`;
+if(!c)return `<h1>Ripasso</h1><div class="card"><p>Hai finito per ora. Torna più tardi: le parole difficili ricompaiono presto, quelle facili dopo giorni.</p></div>`;
+const front=S.dir=='it'?(c.it||c.en):c.en,back=S.dir=='it'?c.en:c.it;
+return `<h1>Ripasso</h1>${seg}<div class="card"><div class="mut">Ne restano ${q.length}</div><div class="term">${esc(front)}</div>`+
+(S.dir=='it'?`<div class="mut">Dillo ad alta voce in inglese, poi controlla.</div>`:`<div class="mut">Cosa significa?</div>`)+
+(rv?`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="term" style="font-size:26px">${esc(back)}</div>${c.ex?`<p><i>${esc(c.ex)}</i></p>`:''}<div class="row" style="margin:12px 0"><button class="ghost" onclick="say(due()[0].en)">Ascolta</button></div><div class="row"><button class="bad" onclick="grade(0)">Ancora</button><button onclick="grade(1)">Bene</button><button class="ghost" onclick="grade(2)">Facile</button></div>`:`<button style="width:100%;margin-top:14px" onclick="rv=true;render()">Mostra la risposta</button>`)+`</div>`}
+function vSpeak(){if(!SR)return `<h1>Parla</h1><div class="card"><p>Il riconoscimento vocale non è disponibile in questo browser. Usa Chrome su Android o Safari su iPhone.</p></div>`;
+let h=`<h1>Parla</h1><div class="card"><div class="mut">Argomento</div><p style="font-size:18px;margin:4px 0 12px">${esc(P[pi])}</p><button class="ghost" onclick="pi=(pi+1)%P.length;render()">Cambia argomento</button></div><div class="card" style="text-align:center"><button class="mic ${rs.on?'rec':''}" onclick="toggle()" aria-label="${rs.on?'Ferma':'Registra'}"><svg viewBox="0 0 24 24">${rs.on?'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>':ic.speak}</svg></button><div class="mut">${rs.on?'Parla in inglese, tocca per fermare':'Tocca e parla in inglese'}</div>${rs.on?`<div class="tx" id="live" style="text-align:left;margin-top:12px">Sto ascoltando…</div>`:''}</div>`;
+if(rs.err)h+=`<div class="card"><p style="color:var(--bad);margin:0">${esc(rs.err)}</p></div>`;
+if(rs.res){const r=rs.res;h+=`<div class="card"><div class="stats"><div><b>${r.wpm}</b><span class="mut">parole al minuto</span></div><div><b>${r.fill}</b><span class="mut">esitazioni (um, uh, like)</span></div></div><p class="mut" style="margin:12px 0 6px">Cosa ho capito (le tue parole sono evidenziate)</p><div class="tx">${hl(r.txt,r.used)}</div>${r.used.length?`<p class="mut">Hai usato ${r.used.length} parole della tua lista.</p>`:`<p class="mut">Nessuna parola della tua lista: provaci la prossima volta.</p>`}<div class="row"><button onclick="keep()">Salva sessione</button><button class="ghost" onclick="rs.res=null;render()">Scarta</button></div></div>`}
+return h}
+function vStats(){const wk=Date.now()-6048e5,lg=S.log.filter(l=>l.t>wk),ok=lg.filter(l=>l.g>0).length,ss=S.sessions.slice(-7),mx=Math.max(1,...ss.map(s=>s.wpm));
+const tot=S.sessions.reduce((a,s)=>a+s.w,0),fl=S.sessions.reduce((a,s)=>a+s.fill,0);
+return `<h1>Progressi</h1><div class="card"><div class="stats"><div><b>${S.cards.length}</b><span class="mut">parole in lista</span></div><div><b>${S.cards.filter(c=>c.ivl>=21).length}</b><span class="mut">ormai tue (21+ giorni)</span></div><div><b>${lg.length?Math.round(ok/lg.length*100)+'%':'–'}</b><span class="mut">ricordate, ultimi 7 giorni</span></div><div><b>${due().length}</b><span class="mut">da ripassare ora</span></div></div></div>
+<div class="card"><b>Parlato</b>${ss.length?`<div class="bars">${ss.map(s=>`<div style="height:${Math.round(s.wpm/mx*100)}%"><span>${s.wpm}</span></div>`).join('')}</div><p class="mut" style="margin:10px 0 0">Parole al minuto nelle ultime sessioni. Esitazioni ogni 100 parole: ${tot?(fl/tot*100).toFixed(1):'–'}. ${ss.length>1?(ss[ss.length-1].wpm>=ss[0].wpm?'Il ritmo sta salendo.':'Il ritmo è sceso: capita, conta la tendenza su più giorni.'):''}</p>`:`<p class="mut">Registra la tua prima sessione nella scheda Parla.</p>`}</div>
+<div class="card"><b>Copia dei dati</b><p class="mut">I dati restano solo su questo telefono. Salva una copia ogni tanto.</p><div class="row"><button class="ghost" onclick="exp()">Esporta</button><button class="ghost" onclick="$('#f').click()">Importa</button></div><input type="file" id="f" accept=".json" hidden onchange="imp(this.files[0])"></div>`}
+function render(){$('#nav').innerHTML=Object.keys(names).map(k=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ic[k]}</svg>${names[k]}</button>`).join('');
+$('#m').innerHTML={words:vWords,review:vReview,speak:vSpeak,stats:vStats}[tab]();scrollTo(0,0)}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
